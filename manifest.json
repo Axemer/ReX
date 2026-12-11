@@ -1,0 +1,18 @@
+{
+   "content_scripts": [ {
+      "js": [ "patch.js" ],
+      "matches": [ "https://x.com/*" ],
+      "run_at": "document_start",
+      "world": "MAIN"
+   } ],
+   "description": "Allows watching sensitive media on X for all accounts",
+   "host_permissions": [ "https://x.com/*" ],
+   "icons": {
+      "128": "logo/thumb_128.png",
+      "16": "logo/thumb_16.png"
+   },
+   "manifest_version": 3,
+   "name": "Re X",
+   "permissions": [  ],
+   "version": "1.0"
+}
