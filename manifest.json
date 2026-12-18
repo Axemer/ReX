@@ -4,6 +4,10 @@
       "matches": [ "https://x.com/*" ],
       "run_at": "document_start",
       "world": "MAIN"
+   }, {
+      "css": [ "sensitive-media-shield.css" ],
+      "matches": [ "https://x.com/*" ],
+      "run_at": "document_start"
    } ],
    "description": "Allows watching sensitive media on X for all accounts",
    "host_permissions": [ "https://x.com/*" ],
@@ -14,5 +18,5 @@
    "manifest_version": 3,
    "name": "Re X",
    "permissions": [  ],
-   "version": "1.0"
+   "version": "1.0.2"
 }
