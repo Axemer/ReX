@@ -1,63 +1,53 @@
-
 (function () {
-	console.log("Re X loaded");
+	'use strict';
 
-	function removeInterstitialAction(obj, seen = new WeakSet()) {
-		// Avoid nulls, falsy, etc...
-		if (!obj || typeof obj !== 'object' || seen.has(obj)) {
-			return;
-		}
-		seen.add(obj);
+	if (window.__rexSensitiveMediaPatch) return;
+	window.__rexSensitiveMediaPatch = true;
 
-		if (obj instanceof Array) {
-			// Handle arrays by iterating through all children for eg tweet arrays in timeline
-			for (const child of obj) {
-				removeInterstitialAction(child, seen);
-			}
-			return;
-		}
+	const DROP_KEY = /interstitial|media_?visibility|sensitive_?media/i;
+	const SENSITIVE_FLAG = /^possibly_?sensitive$/i;
+	// Гейт по сырой строке: без него scrub гоняется на каждом JSON.parse страницы.
+	const MARKER = /interstitial|media_?visibility|sensitive_?media|possibly_?sensitive/i;
 
-		// X checks whether "blurred_image_interstitial" is present, not just
-		// whether its nested "interstitial_action" is present. Remove the whole
-		// interstitial (and the nested action for older X versions), then keep
-		// navigating through the tree.
-		for (const key of ['media_visibility_results', 'mediaVisibilityResults']) {
-			const mediaVisibilityResults = obj[key];
-			if (mediaVisibilityResults && typeof mediaVisibilityResults === 'object') {
-				const blurredImageInterstitial = mediaVisibilityResults.blurred_image_interstitial;
-				if (blurredImageInterstitial && typeof blurredImageInterstitial === 'object') {
-					delete blurredImageInterstitial.interstitial_action;
+	function scrub(root) {
+		if (!root || typeof root !== 'object') return root;
+
+		const stack = [root];
+		while (stack.length > 0) {
+			const node = stack.pop();
+			for (const key of Object.keys(node)) {
+				const value = node[key];
+				if (DROP_KEY.test(key)) {
+					Reflect.deleteProperty(node, key);
+				} else if (SENSITIVE_FLAG.test(key)) {
+					Reflect.set(node, key, false);
+				} else if (value && typeof value === 'object') {
+					stack.push(value);
 				}
-				delete mediaVisibilityResults.blurred_image_interstitial;
 			}
 		}
 
-		for (const child of Object.values(obj)) {
-			removeInterstitialAction(child, seen);
-		}
+		return root;
 	}
 
-	const originalParse = JSON.parse;
-	JSON.parse = function (...args) {
-		const data = originalParse.apply(this, args);
-		removeInterstitialAction(data);
+	const nativeParse = JSON.parse;
+	JSON.parse = function (source, reviver) {
+		const data = nativeParse.call(this, source, reviver);
+		if (typeof source === 'string' && MARKER.test(source)) scrub(data);
 		return data;
 	};
 
-	const originalFetch = window.fetch;
-	window.fetch = async function (...args) {
-		const response = await originalFetch.apply(this, args);
-
-		// Store the original .json() method bound to this response
-		const originalJson = response.json.bind(response);
-
-		// Override .json()
-		response.json = async function () {
-			const data = await originalJson();
-			removeInterstitialAction(data);
+	const nativeJson = Response.prototype.json;
+	Response.prototype.json = function () {
+		const response = this;
+		return nativeJson.call(response).then((data) => {
+			if (isXApiResponse(response.url)) scrub(data);
 			return data;
-		};
-
-		return response;
+		});
 	};
+
+	function isXApiResponse(url) {
+		return !!url && (url.indexOf('/i/api/') !== -1
+			|| /^https:\/\/api\.(?:x|twitter)\.com\//.test(url));
+	}
 })();

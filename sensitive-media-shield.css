@@ -1,0 +1,9 @@
+/* Оверлей: внешний div > контент > кнопка Show; внутри есть иконка eye-off */
+div:has(> div > a[href^="/i/age_verification/start"]):has(svg[data-icon="icon-eye-off"]) {
+	display: none !important;
+}
+
+/* Внешняя обёртка (обёртка > оверлей > контент > Show); сохраняет aspect-ratio */
+div:has(> div > div > a[href^="/i/age_verification/start"]):has(svg[data-icon="icon-eye-off"]) {
+	background-color: #000 !important;
+}
